@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,12 +41,17 @@ export const EditProfileDialog: React.FC<EditProfileDialogProps> = ({ open, onOp
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [visible, setVisible] = useState<Partial<Record<keyof ProfileFormValues, boolean>>>({});
+
+  const toggleVisible = (id: keyof ProfileFormValues) =>
+    setVisible((v) => ({ ...v, [id]: !v[id] }));
 
   // Pré-remplit à chaque ouverture
   useEffect(() => {
     if (open && user) {
       setForm({ nom: user.nom, prenom: user.prenom, email: user.email, ...emptyPasswords });
       setErrors({});
+      setVisible({});
     }
   }, [open, user]);
 
@@ -112,24 +117,43 @@ export const EditProfileDialog: React.FC<EditProfileDialogProps> = ({ open, onOp
     label: string,
     type = "text",
     autoComplete?: string,
-  ) => (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type={type}
-        value={form[id]}
-        onChange={update(id)}
-        autoComplete={autoComplete}
-        aria-invalid={!!errors[id]}
-      />
-      {errors[id] && <p className="text-xs text-destructive">{errors[id]}</p>}
-    </div>
-  );
+  ) => {
+    const isPassword = type === "password";
+    const isVisible = !!visible[id];
+
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{label}</Label>
+        <div className="relative">
+          <Input
+            id={id}
+            type={isPassword && isVisible ? "text" : type}
+            value={form[id]}
+            onChange={update(id)}
+            autoComplete={autoComplete}
+            aria-invalid={!!errors[id]}
+            className={isPassword ? "pr-10" : undefined}
+          />
+          {isPassword && (
+            <button
+              type="button"
+              onClick={() => toggleVisible(id)}
+              aria-label={isVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+              tabIndex={-1}
+            >
+              {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          )}
+        </div>
+        {errors[id] && <p className="text-xs text-destructive">{errors[id]}</p>}
+      </div>
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={(v) => !isSubmitting && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Modifier mon profil</DialogTitle>
           <DialogDescription>

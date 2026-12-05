@@ -102,12 +102,6 @@ interface SubmitMemoireModalProps {
   onSuccess: () => void;
 }
 
-const TYPE_DIPLOME_LABELS = {
-  LICENCE: "Licence",
-  MASTER: "Master",
-  DOCTORAT: "Doctorat",
-} as const;
-
 export function SubmitMemoireModal({ isOpen, onClose, onSuccess }: SubmitMemoireModalProps) {
   const [domaines, setDomaines] = useState<Domaine[]>([]);
   // "form" : formulaire visible | "processing" : écran de traitement (running / done / error)
@@ -378,22 +372,31 @@ export function SubmitMemoireModal({ isOpen, onClose, onSuccess }: SubmitMemoire
             )} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Controller control={form.control} name="typeDiplome" render={({ field, fieldState }) => (
-                <Field>
-                  <FieldLabel>Type de Diplôme</FieldLabel>
-                  <FieldContent>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger><SelectValue placeholder="Sélectionnez..." /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="LICENCE">Licence</SelectItem>
-                        <SelectItem value="MASTER">Master</SelectItem>
-                        <SelectItem value="DOCTORAT">Doctorat</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </FieldContent>
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )} />
+              <Controller
+                control={form.control}
+                name="typeDiplome"
+                render={({ field, fieldState }) => (
+                  <Field>
+                    <FieldLabel>Type de Diplôme</FieldLabel>
+                    <FieldContent>
+                      <Select
+                        value={field.value ?? null}
+                        onValueChange={(value) => field.onChange(value)}
+                      >
+                        <SelectTrigger onBlur={field.onBlur} ref={field.ref}>
+                          <SelectValue placeholder="Sélectionnez..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="LICENCE">Licence</SelectItem>
+                          <SelectItem value="MASTER">Master</SelectItem>
+                          <SelectItem value="DOCTORAT">Doctorat</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FieldContent>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
               <Controller control={form.control} name="anneeSoutenance" render={({ field, fieldState }) => (
                 <Field><FieldLabel>Année de soutenance</FieldLabel><FieldContent><Input type="number" {...field} /></FieldContent><FieldError errors={[fieldState.error]} /></Field>
               )} />

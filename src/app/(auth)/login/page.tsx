@@ -88,7 +88,7 @@ export default function LoginPage() {
 
   return (
     <div className="w-full flex items-center justify-center">
-      <div className="w-full max-w-md px-4">
+      <div className="w-full max-w-[478px]">
         <motion.div
           initial="hidden"
           animate="visible"

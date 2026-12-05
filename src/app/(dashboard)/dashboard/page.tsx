@@ -32,6 +32,7 @@ import {
 import { memoireService } from "@/services/memoire.service";
 import { TopMemoire } from "@/types/memoire";
 import { TopMemoiresBarChart } from "@/components/dashboard/top-memoires-bar-chart";
+import { useAuthStore, canViewFullDashboard } from "@/stores/authStore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -186,6 +187,9 @@ const EvolutionTooltip = ({
 };
 
 export default function DashboardPage() {
+  const { user, _hasHydrated } = useAuthStore();
+  const isFullView = canViewFullDashboard(user?.role);
+
   const [isLoading, setIsLoading] = useState(true);
   const [kpis, setKpis] = useState<Kpis | null>(null);
   const [topMemoires, setTopMemoires] = useState<TopMemoire[]>([]);
@@ -210,8 +214,15 @@ export default function DashboardPage() {
   const [consultationsFiltrees, setConsultationsFiltrees] = useState<number | null>(null);
 
   useEffect(() => {
+    if (!_hasHydrated) return;
+
     async function loadDashboardData() {
       try {
+        if (!isFullView) {
+          setTopMemoires(await memoireService.getTop(5));
+          return; // le finally s'exécute quand même
+        }
+
         const [kpiData, chartData, topData] = await Promise.all([
           analyticsService.getKpis(),
           analyticsService.getChartsData(),
@@ -235,10 +246,10 @@ export default function DashboardPage() {
     }
 
     loadDashboardData();
-  }, []);
+  }, [_hasHydrated, isFullView]);
 
   useEffect(() => {
-    if (!filtreMois && !filtreAnnee) {
+    if (!isFullView || (!filtreMois && !filtreAnnee)) {
       setConsultationsFiltrees(null);
       return;
     }
@@ -252,7 +263,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [filtreMois, filtreAnnee]);
+  }, [isFullView, filtreMois, filtreAnnee]);
 
   const handlePeriodeChange = async (value: string | null) => {
     if (value === null) return;
@@ -292,7 +303,7 @@ export default function DashboardPage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || !_hasHydrated) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
         <Spinner className="h-5 w-5 text-primary" />
@@ -319,6 +330,46 @@ export default function DashboardPage() {
     for (let debut = fin - (NB_ANNEES - 1); debut + (NB_ANNEES - 1) >= min; debut -= NB_ANNEES) {
       periodes.push({ debut, label: `${debut} – ${debut + NB_ANNEES - 1}` });
     }
+  }
+
+  const renderTopMemoiresCard = (className: string) => (
+    <Card className={className}>
+      <CardHeader>
+        <CardTitle>Mémoires les plus consultés</CardTitle>
+        <CardDescription>
+          Top des mémoires par nombre de consultations, coloré par domaine.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="pb-8">
+        {error ? (
+          <div className="flex h-[400px] items-center justify-center text-sm text-destructive border border-dashed border-destructive/50 rounded-lg bg-destructive/10">
+            {error}
+          </div>
+        ) : topMemoires.length === 0 ? (
+          <div className="flex h-[400px] items-center justify-center text-sm text-muted-foreground border border-dashed rounded-lg bg-muted/20">
+            Aucune donnée disponible
+          </div>
+        ) : (
+          <div className="mt-4 h-[260px] w-full">
+            <TopMemoiresBarChart data={topMemoires} limit={10} />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  if (!isFullView) {
+    return (
+      <div className="space-y-8">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">Statistiques</h1>
+          <p className="text-muted-foreground">
+            Les mémoires les plus consultés sur Valiha.
+          </p>
+        </div>
+        <div className="grid gap-4">{renderTopMemoiresCard("border-muted")}</div>
+      </div>
+    );
   }
 
   return (
@@ -653,29 +704,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Top mémoires — BarChart */}
-        <Card className="sm:col-span-4 col-span-3 border-muted">
-          <CardHeader>
-            <CardTitle>Mémoires les plus consultés</CardTitle>
-            <CardDescription>
-              Top des mémoires par nombre de consultations, coloré par domaine.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pb-8">
-            {error ? (
-              <div className="flex h-[400px] items-center justify-center text-sm text-destructive border border-dashed border-destructive/50 rounded-lg bg-destructive/10">
-                {error}
-              </div>
-            ) : topMemoires.length === 0 ? (
-              <div className="flex h-[400px] items-center justify-center text-sm text-muted-foreground border border-dashed rounded-lg bg-muted/20">
-                Aucune donnée disponible
-              </div>
-            ) : (
-              <div className="mt-4 h-[260px] w-full">
-                <TopMemoiresBarChart data={topMemoires} limit={10} />
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {renderTopMemoiresCard("sm:col-span-4 col-span-3 border-muted")}
       </div>
     </div>
   );

@@ -21,6 +21,9 @@ interface AuthState {
   setHasHydrated: (state: boolean) => void;
 }
 
+export const canViewFullDashboard = (role?: UserRole | null): boolean =>
+  role === 'ADMIN' || role === 'DOCUMENTALISTE';
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({

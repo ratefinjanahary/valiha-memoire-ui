@@ -8,8 +8,17 @@ export const authService = {
     return data;
   },
   
-  register: async (userData: any) => {
-    const { data } = await api.post('/auth/register', userData);
+  register: async (userData: {
+    nom: string;
+    prenom: string;
+    email: string;
+    password: string;
+    role?: string;
+  }) => {
+    const { data } = await api.post<{ access_token: string; user: User }>(
+      '/auth/register',
+      userData,
+    );
     return data;
   },
 
@@ -58,8 +67,11 @@ export const authService = {
     return data;
   },
 
-  deleteUser: async (id: string) => {
-    const { data } = await api.delete<{ success: boolean; message: string }>(`/users/${id}`);
+  deleteUser: async (id: string, password?: string) => {
+    const { data } = await api.delete<{ success: boolean; message: string }>(
+      `/users/${id}`,
+      { data: password ? { password } : undefined },
+    );
     return data;
-  }
+  },
 };

@@ -119,7 +119,7 @@ export default function ModerationPage() {
     setSubmittingId(id);
     try {
       await memoireService.updateStatus(id, "VALIDE");
-      toast.success("Le mémoire a été validé avec succès");
+      toast.success("Mémoire validé avec succès");
       await fetchMemoires();
     } catch (err: any) {
       console.error("validate memoire:", err);
@@ -138,7 +138,7 @@ export default function ModerationPage() {
   const handleRejectConfirm = async () => {
     if (!selectedMemoireId) return;
     if (!motifRejet.trim()) {
-      toast.error("Le motif de rejet est requis");
+      toast.error("Motif de rejet requis");
       return;
     }
 
@@ -170,7 +170,7 @@ export default function ModerationPage() {
     setMemoireToDelete(null);
     try {
       await memoireService.remove(id);
-      toast.success("Le mémoire a été supprimé");
+      toast.success("Mémoire supprimé");
       // Dernière carte de la page : on recule d'une page (l'effet recharge la liste)
       if (memoires.length === 1 && page > 1) {
         setPage((p) => p - 1);

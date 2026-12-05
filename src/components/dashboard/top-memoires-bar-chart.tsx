@@ -33,15 +33,6 @@ interface CustomTooltipProps {
   payload?: { payload: BarLeaf }[];
 }
 
-const shuffle = <T,>(arr: T[]): T[] => {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
@@ -63,20 +54,22 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 export function TopMemoiresBarChart({ data, limit = 10 }: TopMemoiresBarChartProps) {
   const leaves = useMemo<BarLeaf[]>(
     () =>
-      shuffle(
-        [...data]
-          .sort((a, b) => b.nbConsultations - a.nbConsultations)
-          .slice(0, limit)
-      ).map((m) => ({
-        id: m.id,
-        name: m.titre,
-        value: m.nbConsultations,
-        domaine: m.domaine.nom,
-        auteurNom: m.auteurNom,
-        auteurPrenom: m.auteurPrenom,
-        universiteSigle: m.universite.sigle,
-        annee: m.anneeSoutenance,
-      })),
+      [...data]
+        // 1. Les plus consultés d'abord, pour garder le top `limit`
+        .sort((a, b) => b.nbConsultations - a.nbConsultations)
+        .slice(0, limit)
+        // 2. Ordre croissant : plus petit à gauche → plus grand à droite
+        .sort((a, b) => a.nbConsultations - b.nbConsultations)
+        .map((m) => ({
+          id: m.id,
+          name: m.titre,
+          value: m.nbConsultations,
+          domaine: m.domaine.nom,
+          auteurNom: m.auteurNom,
+          auteurPrenom: m.auteurPrenom,
+          universiteSigle: m.universite.sigle,
+          annee: m.anneeSoutenance,
+        })),
     [data, limit]
   );
 

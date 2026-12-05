@@ -37,19 +37,24 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="w-full flex items-center justify-center">
-      <div className="w-full max-w-md px-4">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <Card className="w-full py-10 rounded-lg backdrop-blur-sm bg-background/10">
-            <CardHeader className="text-center">
-              <CardTitle className="text-xl font-bold text-primary">{title}</CardTitle>
-              {description && <CardDescription>{description}</CardDescription>}
-            </CardHeader>
-            <CardContent>{children}</CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    </div>
+    <motion.div
+      className="w-full"
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+    >
+      <Card className="w-full rounded-lg bg-background/10 py-10 backdrop-blur-sm">
+        <CardHeader className="space-y-2 text-center sm:px-10">
+          <CardTitle className="text-2xl font-bold text-primary">{title}</CardTitle>
+          {description && (
+            <CardDescription className="mx-auto max-w-sm text-balance wrap-break-word">
+              {description}
+            </CardDescription>
+          )}
+        </CardHeader>
+        <CardContent className="sm:px-10">{children}</CardContent>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -122,12 +127,12 @@ export default function ResetPasswordOtpPage() {
     return (
       <Shell title="Réinitialisation par code" description="Nous vous enverrons un code à 6 chiffres par e-mail.">
         {errorMsg && (
-          <Alert variant="destructive" className="mb-4 bg-destructive/10 border-none">
+          <Alert variant="destructive" className="mb-5 border-none bg-destructive/10">
             <AlertDescription>{errorMsg}</AlertDescription>
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit(onRequest)} className="space-y-5">
+        <form onSubmit={handleSubmit(onRequest)} className="space-y-6" noValidate>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -135,37 +140,43 @@ export default function ResetPasswordOtpPage() {
               type="email"
               autoComplete="email"
               placeholder="email@example.com"
+              aria-invalid={!!formState.errors.email}
+              aria-describedby={formState.errors.email ? "email-error" : undefined}
               {...register("email")}
-              className={formState.errors.email ? "border-red-500 focus-visible:ring-red-200" : ""}
             />
             {formState.errors.email && (
-              <p className="text-red-500 text-xs font-medium">{formState.errors.email.message}</p>
+              <p id="email-error" className="text-xs font-medium text-destructive">
+                {formState.errors.email.message}
+              </p>
             )}
           </div>
 
-          <Button size="lg" type="submit" disabled={formState.isSubmitting} className="w-full">
-            {formState.isSubmitting ? (
-              <>
-                <Spinner className="w-4 h-4 mr-2" />
-                Envoi...
-              </>
-            ) : (
-              "Envoyer le code"
-            )}
-          </Button>
+          <div className="flex justify-center">
+            <Button
+              size="lg"
+              type="submit"
+              disabled={formState.isSubmitting}
+              className="w-full min-w-48 sm:w-auto"
+            >
+              {formState.isSubmitting ? (
+                <>
+                  <Spinner className="mr-2 h-4 w-4" />
+                  Envoi...
+                </>
+              ) : (
+                "Envoyer le code"
+              )}
+            </Button>
+          </div>
         </form>
 
-        <div className="mt-4 text-center text-sm text-muted-foreground space-y-2">
-          <div>
-            <Link href="/forgot-password" className="text-primary hover:underline">
-              Recevoir un lien à la place
-            </Link>
-          </div>
-          <div>
-            <Link href="/login" className="hover:underline">
-              Retour à la connexion
-            </Link>
-          </div>
+        <div className="mt-6 flex flex-col items-center gap-2 border-t pt-6 text-sm sm:flex-row sm:justify-between">
+          <Link href="/forgot-password" className="text-primary hover:underline">
+            Recevoir un lien à la place
+          </Link>
+          <Link href="/login" className="text-muted-foreground hover:underline">
+            Retour à la connexion
+          </Link>
         </div>
       </Shell>
     );
@@ -179,19 +190,22 @@ export default function ResetPasswordOtpPage() {
   return (
     <Shell title="Saisissez le code" description={`Code envoyé à ${email} (valable 10 minutes).`}>
       {infoMsg && !errorMsg && (
-        <Alert className="mb-4">
+        <Alert className="mb-5">
           <AlertDescription>{infoMsg}</AlertDescription>
         </Alert>
       )}
       {errorMsg && (
-        <Alert variant="destructive" className="mb-4 bg-destructive/10 border-none">
+        <Alert variant="destructive" className="mb-5 border-none bg-destructive/10">
           <AlertDescription>{errorMsg}</AlertDescription>
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit(onVerify)} className="space-y-5">
-        <div className="space-y-2">
-          <Label htmlFor="code">Code à 6 chiffres</Label>
+      <form onSubmit={handleSubmit(onVerify)} className="space-y-6" noValidate>
+        {/* Largeur limitée : un champ de 6 chiffres étiré sur toute la carte serait disproportionné */}
+        <div className="mx-auto w-full max-w-xs space-y-2">
+          <Label htmlFor="code" className="justify-center">
+            Code à 6 chiffres
+          </Label>
           <div className="relative">
             <Input
               id="code"
@@ -201,6 +215,8 @@ export default function ResetPasswordOtpPage() {
               maxLength={6}
               placeholder="123456"
               readOnly={busy}
+              aria-invalid={!!errors.code}
+              aria-describedby={errors.code ? "code-error" : undefined}
               {...register("code", {
                 onChange: (e) => {
                   if (!busy && /^\d{6}$/.test(e.target.value)) {
@@ -208,12 +224,8 @@ export default function ResetPasswordOtpPage() {
                   }
                 },
               })}
-              className={`text-center text-lg tracking-[0.4em] font-semibold transition-colors ${
-                redirecting
-                  ? "text-green-600 focus-visible:border-green-500 focus-visible:ring-green-200"
-                  : errors.code
-                    ? "border-red-500 focus-visible:ring-red-200"
-                    : ""
+              className={`text-center text-lg font-semibold tracking-[0.4em] transition-colors ${
+                redirecting ? "text-green-600 focus-visible:border-green-500 focus-visible:ring-green-200" : ""
               }`}
             />
             {redirecting && (
@@ -228,32 +240,38 @@ export default function ResetPasswordOtpPage() {
               </motion.span>
             )}
           </div>
-          {errors.code && <p className="text-red-500 text-xs font-medium">{errors.code.message}</p>}
+          {errors.code && (
+            <p id="code-error" className="text-center text-xs font-medium text-destructive">
+              {errors.code.message}
+            </p>
+          )}
         </div>
 
-        <Button size="lg" type="submit" disabled={busy} className="w-full">
-          {redirecting ? (
-            <>
-              <CircleCheck className="w-4 h-4 mr-2" />
-              Code vérifié
-            </>
-          ) : isSubmitting ? (
-            <>
-              <Spinner className="w-4 h-4 mr-2" />
-              Vérification...
-            </>
-          ) : (
-            "Vérifier le code"
-          )}
-        </Button>
+        <div className="flex justify-center">
+          <Button size="lg" type="submit" disabled={busy} className="w-full min-w-48 sm:w-auto">
+            {redirecting ? (
+              <>
+                <CircleCheck className="mr-2 h-4 w-4" />
+                Code vérifié
+              </>
+            ) : isSubmitting ? (
+              <>
+                <Spinner className="mr-2 h-4 w-4" />
+                Vérification...
+              </>
+            ) : (
+              "Vérifier le code"
+            )}
+          </Button>
+        </div>
       </form>
 
-      <div className="mt-6 flex items-center justify-between text-sm">
+      <div className="mt-6 flex flex-col items-center gap-2 border-t pt-6 text-sm sm:flex-row sm:justify-between">
         <button
           type="button"
           disabled={cooldown > 0 || busy}
           onClick={() => requestCode(email)}
-          className="text-primary hover:underline disabled:no-underline disabled:cursor-not-allowed"
+          className="text-primary hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
         >
           {cooldown > 0 ? `Renvoyer le code (${cooldown}s)` : "Renvoyer le code"}
         </button>
@@ -265,7 +283,7 @@ export default function ResetPasswordOtpPage() {
             setInfoMsg(null);
             setStep("request");
           }}
-          className="text-muted-foreground hover:underline"
+          className="text-muted-foreground hover:underline disabled:cursor-not-allowed disabled:opacity-60"
         >
           Changer d&apos;e-mail
         </button>

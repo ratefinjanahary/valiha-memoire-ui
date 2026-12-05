@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import { useState, useEffect } from "react";
-import { Sparkles, ChevronsUp, Search, WandSparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Sparkles, TrendingUp, Search, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -24,7 +25,9 @@ const gridStagger = v.stagger(0.08);
 const MAX_TRENDING_KEYWORDS = 8;
 
 export default function SemanticSearchPage() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
+  const [lastQuery, setLastQuery] = useState("");
   const [results, setResults] = useState<Memoire[]>([]);
 
   // Requête API en cours
@@ -63,6 +66,7 @@ export default function SemanticSearchPage() {
     setIsSearching(true);
     setIsAnimating(true);
     setHasSearched(true);
+    setLastQuery(query);
     try {
       const data = await searchService.searchSemantic(query);
       setResults(data);
@@ -140,7 +144,7 @@ export default function SemanticSearchPage() {
       <motion.section variants={v.fadeUp} className="rounded-md border px-5 py-4">
         <motion.div variants={v.slideInLeft} className="flex items-center gap-3 mb-3">
           <div className="bg-primary/10 text-primary p-1.5 rounded-sm">
-            <ChevronsUp className="h-4 w-4 text-primary" />
+            <TrendingUp className="h-4 w-4 text-primary" />
           </div>
           <h2
             id="trending-title"
@@ -242,12 +246,25 @@ export default function SemanticSearchPage() {
               exit="exit"
               className="space-y-4"
             >
-              <motion.h2 variants={v.slideInLeft} className="text-lg font-semibold flex items-center">
-                <Badge variant="outline" className="py-3 mr-3">
-                  {results.length} resultats
-                </Badge>
-                Les plus pertinents selon l&apos;IA
-              </motion.h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <motion.h2 variants={v.slideInLeft} className="text-lg font-semibold flex items-center">
+                  <Badge variant="outline" className="py-3 mr-3">
+                    {results.length} resultats
+                  </Badge>
+                  Les plus pertinents selon l&apos;IA
+                </motion.h2>
+
+                <motion.div variants={v.slideInLeft}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push(`/assistant?q=${encodeURIComponent(query)}`)}
+                  >
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Obtenir une réponse synthétique
+                  </Button>
+                </motion.div>
+              </div>
               <motion.div variants={gridStagger} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {results.map((memoire) => (
                   <MemoireCard

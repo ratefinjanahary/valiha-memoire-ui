@@ -23,6 +23,15 @@ export interface AuditLog {
   user?: AuditLogUser | null;
 }
 
+export interface AuditQuery {
+  page?: number; 
+  limit?: number; 
+  q?: string; 
+  action?: string; 
+  from?: string; 
+  to?: string;
+}
+
 export interface AuditMeta {
   total: number;
   page: number;
@@ -100,8 +109,9 @@ export const analyticsService = {
     return data;
   },
 
-  getAuditLogs: async (page: number = 1) => {
-    const { data } = await api.get<{ data: AuditLog[]; meta: AuditMeta }>('/audit', { params: { page } });
+  getAuditLogs: async (query: AuditQuery | number = 1) => {
+    const params = typeof query === 'number' ? { page: query } : query;
+    const { data } = await api.get<{ data: AuditLog[]; meta: AuditMeta }>('/audit', { params });
     return data;
   },
 

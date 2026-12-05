@@ -22,20 +22,23 @@ import { Spinner } from "@/components/ui/spinner";
 // (perte des valeurs saisies).
 function Wrapper({ children, title, description }: { children: React.ReactNode; title: string; description?: string }) {
   return (
-  <div className="w-full flex items-center justify-center">
-    <div className="w-full max-w-md px-4">
-      <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <Card className="w-full py-10 rounded-lg backdrop-blur-sm bg-background/10">
-          <CardHeader className="text-center">
-            <CardTitle className="text-xl font-bold text-muted-foreground">{title}</CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
-          </CardHeader>
-          <CardContent>{children}</CardContent>
-        </Card>
-      </motion.div>
-    </div>
-  </div>
-);
+    <motion.div
+      className="w-full"
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+    >
+      <Card className="w-full rounded-lg bg-background/10 py-10 backdrop-blur-sm">
+        <CardHeader className="space-y-2 text-center sm:px-10">
+          <CardTitle className="text-2xl font-bold text-primary">{title}</CardTitle>
+          {description && (
+            <CardDescription className="mx-auto max-w-sm text-balance">{description}</CardDescription>
+          )}
+        </CardHeader>
+        <CardContent className="sm:px-10">{children}</CardContent>
+      </Card>
+    </motion.div>
+  );
 }
 
 export function ResetPasswordForm({ token }: { token: string | null }) {
@@ -69,15 +72,15 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   if (!token) {
     return (
       <Wrapper title="Lien invalide">
-        <Alert variant="destructive" className="mb-4 bg-destructive/10 border-none">
+        <Alert variant="destructive" className="mb-6 border-none bg-destructive/10">
           <AlertDescription>Ce lien est incomplet ou invalide.</AlertDescription>
         </Alert>
-        <Button 
-          className="w-full"
-          render={
-            <Link href="/forgot-password">Demander un nouveau lien</Link>
-          }
-        />
+        <div className="flex justify-center">
+          <Button
+            size="lg"
+            render={<Link href="/forgot-password">Demander un nouveau lien</Link>}
+          />
+        </div>
       </Wrapper>
     );
   }
@@ -86,17 +89,17 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   return (
     <Wrapper title="Nouveau mot de passe" description="Choisissez un mot de passe d'au moins 8 caractères.">
       {errorMsg && (
-        <Alert variant="destructive" className="mb-4 bg-destructive/10 border-none">
+        <Alert variant="destructive" className="mb-5 border-none bg-destructive/10">
           <AlertDescription>
             {errorMsg}{" "}
-            <Link href="/forgot-password" className="underline font-semibold">
+            <Link href="/forgot-password" className="font-semibold underline">
               Demander un nouveau lien
             </Link>
           </AlertDescription>
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <div className="space-y-2">
           <Label htmlFor="newPassword">Nouveau mot de passe</Label>
           <div className="relative">
@@ -104,13 +107,15 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
               id="newPassword"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              aria-invalid={!!errors.newPassword}
+              aria-describedby={errors.newPassword ? "newPassword-error" : undefined}
               {...register("newPassword")}
-              className={errors.newPassword ? "border-red-500 focus-visible:ring-red-200 pr-10" : "pr-10"}
+              className="pr-10"
             />
             <button
               type="button"
               onClick={() => setShowPassword((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               tabIndex={-1}
             >
@@ -118,7 +123,9 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
             </button>
           </div>
           {errors.newPassword && (
-            <p className="text-red-500 text-xs font-medium">{errors.newPassword.message}</p>
+            <p id="newPassword-error" className="text-xs font-medium text-destructive">
+              {errors.newPassword.message}
+            </p>
           )}
         </div>
 
@@ -128,24 +135,29 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
             id="confirmPassword"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
+            aria-invalid={!!errors.confirmPassword}
+            aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
             {...register("confirmPassword")}
-            className={errors.confirmPassword ? "border-red-500 focus-visible:ring-red-200" : ""}
           />
           {errors.confirmPassword && (
-            <p className="text-red-500 text-xs font-medium">{errors.confirmPassword.message}</p>
+            <p id="confirmPassword-error" className="text-xs font-medium text-destructive">
+              {errors.confirmPassword.message}
+            </p>
           )}
         </div>
 
-        <Button size="lg" type="submit" disabled={busy} className="w-full mt-4">
-          {busy ? (
-            <>
-              <Spinner className="w-4 h-4 mr-2" />
-              {done ? "Redirection..." : "Enregistrement..."}
-            </>
-          ) : (
-            "Réinitialiser le mot de passe"
-          )}
-        </Button>
+        <div className="flex justify-end pt-2">
+          <Button size="lg" type="submit" disabled={busy} className="w-full min-w-48 sm:w-auto">
+            {busy ? (
+              <>
+                <Spinner className="mr-2 h-4 w-4" />
+                {done ? "Redirection..." : "Enregistrement..."}
+              </>
+            ) : (
+              "Réinitialiser le mot de passe"
+            )}
+          </Button>
+        </div>
       </form>
     </Wrapper>
   );

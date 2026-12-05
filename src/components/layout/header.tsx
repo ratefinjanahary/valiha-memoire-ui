@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Menu, Pencil, Trash2, LogOut, AlertTriangle } from "lucide-react";
+import { Menu, User as UserIcon, LogOut, AlertTriangle } from "lucide-react";
 import { useUiStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { EditProfileDialog } from "@/components/users/edit-profile-dialog";
+import { ProfileDialog } from "@/components/users/profile-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,9 +21,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { authService } from "@/services/auth.service";
-import { toast } from "sonner";
-import { Spinner } from "@/components/ui/spinner";
 
 export function Header() {
   const { toggleSidebar, toggleMobileSidebar } = useUiStore();
@@ -31,32 +28,13 @@ export function Header() {
   const router = useRouter();
 
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
-  const [showDeleteProfileDialog, setShowDeleteProfileDialog] = useState(false);
-  const [showEditProfileDialog, setShowEditProfileDialog] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [showProfileDialog, setShowProfileDialog] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const handleLogoutConfirm = () => {
     logout();
     setShowLogoutDialog(false);
     router.push("/");
-  };
-
-  const handleDeleteProfileConfirm = async () => {
-    if (!user) return;
-    setIsDeleting(true);
-    try {
-      await authService.deleteUser(user.id);
-      toast.success("Votre compte a été supprimé avec succès.");
-      logout();
-      router.push("/");
-    } catch (err: any) {
-      console.error("delete profile error:", err);
-      toast.error("Une erreur est survenue lors de la suppression de votre compte.");
-    } finally {
-      setIsDeleting(false);
-      setShowDeleteProfileDialog(false);
-    }
   };
 
   // Génération des initiales pour l'avatar (ex: Jean Dupont -> JD)
@@ -68,46 +46,6 @@ export function Header() {
 
   return (
     <>
-      {/* Delete Profile Confirmation Dialog */}
-      <Dialog open={showDeleteProfileDialog} onOpenChange={setShowDeleteProfileDialog}>
-        <DialogContent showCloseButton={false} className="max-w-sm">
-          <DialogHeader>
-            <div className="flex items-center gap-3 mb-1">
-              <div className="flex items-center justify-center w-10 h-10 rounded-md bg-destructive/10 shrink-0">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-              </div>
-              <DialogTitle>Supprimer mon compte</DialogTitle>
-            </div>
-            <DialogDescription>
-              Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est définitive et toutes vos données seront perdues.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => setShowDeleteProfileDialog(false)}
-              disabled={isDeleting}
-            >
-              Annuler
-            </Button>
-            <Button
-              size="lg"
-              variant="accent"
-              onClick={handleDeleteProfileConfirm}
-              disabled={isDeleting}
-            >
-              {isDeleting ? (
-                <Spinner className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Trash2 className="h-4 w-4 mr-2" />
-              )}
-              {isDeleting ? "Suppression..." : "Confirmer"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* Logout Confirmation Dialog */}
       <Dialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
         <DialogContent showCloseButton={false} className="max-w-sm">
@@ -142,7 +80,8 @@ export function Header() {
         </DialogContent>
       </Dialog>
 
-      <EditProfileDialog open={showEditProfileDialog} onOpenChange={setShowEditProfileDialog} />
+      {/* Modale de profil : infos, modification et suppression du compte */}
+      <ProfileDialog open={showProfileDialog} onOpenChange={setShowProfileDialog} />
 
       <header className="h-16 border-b bg-background flex items-center px-4 md:px-6 shrink-0 justify-between">
         <div className="flex items-center">
@@ -201,29 +140,18 @@ export function Header() {
 
                 <div className="my-2 h-px bg-border" />
 
-                {/* Options du profil (Modifier, Supprimer, Déconnexion) */}
+                {/* Options du profil (Mon profil, Déconnexion) */}
                 <div className="flex flex-col space-y-1">
                   <Button
                     variant="ghost"
                     className="w-full justify-start text-sm h-9 px-2 font-normal"
                     onClick={() => {
                       setPopoverOpen(false);
-                      setShowEditProfileDialog(true);
+                      setShowProfileDialog(true);
                     }}
                   >
-                    <Pencil className="h-4 w-4 mr-2" />
-                    Modifier mon profil
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-sm h-9 px-2 font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => {
-                      setPopoverOpen(false);
-                      setShowDeleteProfileDialog(true);
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Supprimer mon compte
+                    <UserIcon className="h-4 w-4 mr-2" />
+                    Mon profil
                   </Button>
                   <Button
                     variant="ghost"
