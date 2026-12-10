@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/authStore';
-import { Memoire } from '@/types/memoire';
 
 export interface TrendingKeyword {
   motCleId: string;
@@ -72,12 +71,6 @@ function dispatchEvent(raw: string, handlers: AskStreamHandlers) {
 }
 
 export const searchService = {
-  // Recherche Sémantique Vectorielle
-  searchSemantic: async (query: string) => {
-    const { data } = await api.post<Memoire[]>('/memoires/search-semantic', { query });
-    // Si l'API renvoie { data: [...] }, on s'adapte, mais en général c'est directement un tableau
-    return Array.isArray(data) ? data : (data as any).data || [];
-  },
 
   // Question en langage naturel : réponse rédigée + mémoires sources (RAG), en un seul bloc
   askAssistant: async (question: string): Promise<AskResponse> => {

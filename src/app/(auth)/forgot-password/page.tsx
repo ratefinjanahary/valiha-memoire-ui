@@ -93,12 +93,12 @@ export default function ForgotPasswordPage() {
                   )}
                 </div>
 
-                <div className="flex justify-center">
+                <div className="flex">
                   <Button
-                    size="lg"
+                    size="sm"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full min-w-48 sm:w-auto"
+                    className="w-full py-4"
                   >
                     {isSubmitting ? (
                       <>

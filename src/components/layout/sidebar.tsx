@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  LayoutDashboard, BookOpen, Search, ChartNetwork, GraduationCap, Menu,
+  LayoutDashboard, BookOpen, Sparkles, ChartNetwork, GraduationCap, Menu,
   LibraryBig, Users, Notebook, ChartColumn, ShieldCheck, Library, Compass,
   ChevronRight, type LucideIcon
 } from "lucide-react";
@@ -61,7 +61,7 @@ const navEntries: NavEntry[] = [
     name: "Exploration",
     icon: Compass,
     children: [
-      { name: "Recherche", href: "/search", icon: Search },
+      { name: "Assistant", href: "/assistant", icon: Sparkles },
       { name: "Graphe", href: "/graph", icon: ChartNetwork },
     ],
   },

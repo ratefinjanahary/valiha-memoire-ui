@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { GraphEdgeType, GraphNode } from "@/types/graph";
 import {
@@ -118,34 +119,39 @@ export function GraphNodePanel({
         )}
       >
         <div className="flex min-h-0 flex-col overflow-hidden">
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-            {node.type === "memoire" && (
-              <Button size="sm" onClick={() => onOpenMemoire(String(d.refId))}>
-                Ouvrir le mémoire
-              </Button>
-            )}
+          <ScrollArea className="min-h-0 flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
+            <CardContent className="flex flex-col gap-4 px-4 pb-4">
+              {node.type === "memoire" && (
+                <Button size="sm" onClick={() => onOpenMemoire(String(d.refId))}>
+                  Ouvrir le mémoire
+                </Button>
+              )}
 
-            {groups.map(([label, nodes]) => (
-              <section key={label} className="space-y-1.5">
-                <h3 className="text-sm font-medium">
-                  {label} ({nodes.length})
-                </h3>
-                <ul className="max-h-64 space-y-0.5 overflow-y-auto">
-                  {nodes.map((n) => (
-                    <li key={n.id}>
-                      <button
-                        type="button"
-                        onClick={() => onSelect(n.id)}
-                        className="w-full rounded px-2 py-1 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                      >
-                        <span className="line-clamp-2">{n.label}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </CardContent>
+              {groups.map(([label, nodes]) => (
+                <section key={label} className="space-y-1.5">
+                  <h3 className="text-sm font-medium">
+                    {label} ({nodes.length})
+                  </h3>
+
+                  <ScrollArea className="*:data-radix-scroll-area-viewport:max-h-64 [&>[data-radix-scroll-area-viewport]>div]:block!">
+                    <ul className="space-y-0.5 pr-3">
+                      {nodes.map((n) => (
+                        <li key={n.id}>
+                          <button
+                            type="button"
+                            onClick={() => onSelect(n.id)}
+                            className="w-full rounded-md px-2.5 py-1 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                          >
+                            <span className="line-clamp-2">{n.label}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </ScrollArea>
+                </section>
+              ))}
+            </CardContent>
+          </ScrollArea>
         </div>
       </div>
     </Card>

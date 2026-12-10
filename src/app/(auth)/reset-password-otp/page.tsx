@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -14,13 +15,14 @@ import {
   type ForgotPasswordFormData,
   type VerifyOtpFormData,
 } from "@/lib/validators/password-reset";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 type Step = "request" | "verify";
 const RESEND_DELAY_S = 60; // aligné sur le cooldown backend
@@ -151,12 +153,12 @@ export default function ResetPasswordOtpPage() {
             )}
           </div>
 
-          <div className="flex justify-center">
+          <div className="flex">
             <Button
-              size="lg"
+              size="sm"
               type="submit"
               disabled={formState.isSubmitting}
-              className="w-full min-w-48 sm:w-auto"
+              className="w-full py-4"
             >
               {formState.isSubmitting ? (
                 <>
@@ -183,17 +185,26 @@ export default function ResetPasswordOtpPage() {
   }
 
   // ─── Étape 2 : saisie du code uniquement (le nouveau mot de passe se saisit sur /reset-password) ───
-  const { register, handleSubmit, formState } = otpForm;
+  const { control, handleSubmit, formState } = otpForm;
   const { errors, isSubmitting } = formState;
   const busy = isSubmitting || redirecting;
 
+  // Cases séparées, comme sur la capture. Seules les couleurs déjà présentes dans ta page sont utilisées.
+  const slotClass = `size-11 rounded-md border text-lg font-semibold shadow-none transition-colors first:rounded-md first:border last:rounded-md sm:size-12 ${
+    errors.code ? "border-destructive" : ""
+  } ${redirecting ? "border-green-500 text-green-600" : ""}`;
+
   return (
     <Shell title="Saisissez le code" description={`Code envoyé à ${email} (valable 10 minutes).`}>
-      {infoMsg && !errorMsg && (
-        <Alert className="mb-5">
-          <AlertDescription>{infoMsg}</AlertDescription>
-        </Alert>
-      )}
+    {infoMsg && !errorMsg && (
+      <Alert
+        role="status"
+        className="mb-5 border-0 bg-(--toast-info-bg) text-(--toast-info-text)"
+      >
+        <Info />
+        <AlertDescription className="text-current">{infoMsg}</AlertDescription>
+      </Alert>
+    )}
       {errorMsg && (
         <Alert variant="destructive" className="mb-5 border-none bg-destructive/10">
           <AlertDescription>{errorMsg}</AlertDescription>
@@ -201,54 +212,53 @@ export default function ResetPasswordOtpPage() {
       )}
 
       <form onSubmit={handleSubmit(onVerify)} className="space-y-6" noValidate>
-        {/* Largeur limitée : un champ de 6 chiffres étiré sur toute la carte serait disproportionné */}
-        <div className="mx-auto w-full max-w-xs space-y-2">
-          <Label htmlFor="code" className="justify-center">
-            Code à 6 chiffres
-          </Label>
-          <div className="relative">
-            <Input
+      <div className="space-y-3">
+        <Label htmlFor="code" className="justify-center">
+          Code à 6 chiffres
+        </Label>
+
+        <Controller
+          control={control}
+          name="code"
+          render={({ field }) => (
+            <InputOTP
               id="code"
+              ref={field.ref}
+              maxLength={6}
+              pattern={REGEXP_ONLY_DIGITS}
               inputMode="numeric"
               autoComplete="one-time-code"
               autoFocus
-              maxLength={6}
-              placeholder="123456"
-              readOnly={busy}
+              value={field.value ?? ""}
+              onChange={(value) => {
+                if (!busy) field.onChange(value); // verrouillé pendant la vérification / redirection
+              }}
+              onBlur={field.onBlur}
+              onComplete={() => {
+                if (!busy) void handleSubmit(onVerify)(); // envoi auto dès que les 6 chiffres sont saisis
+              }}
+              containerClassName="justify-center"
               aria-invalid={!!errors.code}
               aria-describedby={errors.code ? "code-error" : undefined}
-              {...register("code", {
-                onChange: (e) => {
-                  if (!busy && /^\d{6}$/.test(e.target.value)) {
-                    void otpForm.handleSubmit(onVerify)();
-                  }
-                },
-              })}
-              className={`text-center text-lg font-semibold tracking-[0.4em] transition-colors ${
-                redirecting ? "text-green-600 focus-visible:border-green-500 focus-visible:ring-green-200" : ""
-              }`}
-            />
-            {redirecting && (
-              <motion.span
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500"
-                aria-hidden
-              >
-                <CircleCheck className="h-5 w-5" />
-              </motion.span>
-            )}
-          </div>
-          {errors.code && (
-            <p id="code-error" className="text-center text-xs font-medium text-destructive">
-              {errors.code.message}
-            </p>
+            >
+              <InputOTPGroup className="gap-2 sm:gap-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <InputOTPSlot key={i} index={i} className={slotClass} />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
           )}
-        </div>
+        />
 
-        <div className="flex justify-center">
-          <Button size="lg" type="submit" disabled={busy} className="w-full min-w-48 sm:w-auto">
+        {errors.code && (
+          <p id="code-error" className="text-center text-xs font-medium text-destructive">
+            {errors.code.message}
+          </p>
+        )}
+      </div>
+
+        <div className="flex">
+          <Button size="lg" type="submit" disabled={busy} className="w-full">
             {redirecting ? (
               <>
                 <CircleCheck className="mr-2 h-4 w-4" />
